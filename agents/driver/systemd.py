@@ -42,3 +42,8 @@ def notify_metni() -> str:
 
 def birim_yolu(instance: str, rol: str, systemd_dir: Path) -> Path:
     return Path(systemd_dir) / birim_adi(instance, rol)
+
+
+def wants_yolu(birim: str, systemd_dir: Path) -> Path:
+    """``systemctl enable``ın oluşturduğu bağ; silinmezse birim yeniden doğar."""
+    return Path(systemd_dir) / "default.target.wants" / birim

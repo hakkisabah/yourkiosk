@@ -3,14 +3,15 @@
 set -euo pipefail
 REPO="${AGENTS_REPO:-$(pwd)}"
 [ -x "$REPO/agents/bin/agents" ] || { echo "✗ repo bulunamadı: $REPO (AGENTS_REPO ile ver)" >&2; exit 2; }
-CFG="$HOME/.config/agents/gelistirici.toml"
-TOKEN="$HOME/.config/gelistirici/gelistirici.token"
-OVERLAY="$HOME/.dsh/agents-overlay-lite.yml"
-mkdir -p "$(dirname "$CFG")" "$HOME/.dsh"
+CFG="${XDG_CONFIG_HOME:-$HOME/.config}/agents/gelistirici.toml"
+TOKEN="${XDG_CONFIG_HOME:-$HOME/.config}/gelistirici/gelistirici.token"
+DSH_EV="${DSH_HOME:-$HOME/.dsh}"
+OVERLAY="$DSH_EV/agents-overlay-lite.yml"
+mkdir -p "$(dirname "$CFG")" "$DSH_EV"
 chmod 700 "$(dirname "$TOKEN")" 2>/dev/null || true
 if [ ! -f "$TOKEN" ]; then
   echo "✗ token yok: $TOKEN" >&2
-  echo "  Bu dosyayı 0600 ile koyun (aceri5'ten kopyalayın)." >&2
+  echo "  Bu dosyayı 0600 izniyle koyun (Token: GitHub > Settings > Developer settings)." >&2
   exit 3
 fi
 chmod 600 "$TOKEN"
@@ -24,13 +25,13 @@ fi
   echo "gorev_etiketi = \"agents/gorev\""
   if [ "developer" != "decision" ]; then
     echo "dsh_profile = \"headless\""
-    echo "dsh_checkout = \"$HOME/deepseek-harness\""
-    echo "dsh_home = \"$HOME/.dsh\""
-    echo "dsh_patch = \"$HOME/.dsh/agents-overlay-lite.yml\""
+    echo "dsh_checkout = \"${DSH_CHECKOUT:-$HOME/deepseek-harness}\""
+    echo "dsh_home = \"$DSH_EV\""
+    echo "dsh_patch = \"$OVERLAY\""
   fi
-  echo "state_dir = \"$HOME/.local/state/agents/gelistirici\""
-  echo "workdir = \"$HOME/.local/state/agents/gelistirici/work\""
-  echo "skills_root = \"$HOME/.local/share/agents/gelistirici/skills\""
+  echo "state_dir = \"${XDG_STATE_HOME:-$HOME/.local/state}/agents/gelistirici\""
+  echo "workdir = \"${XDG_STATE_HOME:-$HOME/.local/state}/agents/gelistirici/work\""
+  echo "skills_root = \"${XDG_DATA_HOME:-$HOME/.local/share}/agents/gelistirici/skills\""
   echo ""
   echo "[[agents]]"
   echo "name = \"MiniPCi3\""
@@ -41,8 +42,6 @@ fi
 chmod 600 "$CFG"
 cd "$REPO"
 ./agents/bin/agents --config "$CFG" doctor
-./agents/bin/agents --config "$CFG" install
-systemctl --user daemon-reload
-systemctl --user enable --now "agents@gelistirici-developer.service"
+./agents/bin/agents --config "$CFG" install --enable
 systemctl --user list-units 'agents@*' --no-pager
 echo "✓ MiniPCi3 / developer kuruldu: $CFG"

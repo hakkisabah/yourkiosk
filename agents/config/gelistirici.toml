@@ -19,11 +19,11 @@ token_file = "${HOME}/.config/gelistirici/gelistirici.token"
 [[agents]]
 name = "inceleme"
 role = "reviewer"
-machine = "toshibai5"
+machine = "aceri5"
 token_file = "${HOME}/.config/gelistirici/inceleme.token"
 
 [[agents]]
 name = "karar"
 role = "decision"
-machine = "casperi3"
+machine = "toshibai5"
 token_file = "${HOME}/.config/gelistirici/karar.token"
