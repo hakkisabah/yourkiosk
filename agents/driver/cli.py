@@ -107,8 +107,18 @@ def doctor(cfg_yolu: str | None, katı: bool = False) -> int:
                 except OSError:
                     anahtar = False
             if not anahtar:
-                print(f"⚠ {env} içinde geçerli DEEPSEEK_API_KEY yok — ajan çalışırken "
-                      "model çağrısı başarısız olur; kurulum yine de yapılabilir")
+                # DSH anahtarı .env yerine kimlik deposunda tutabilir (credentials.yaml).
+                cred = dh / ".credentials.yaml"
+                if cred.is_file():
+                    try:
+                        anahtar = "DEEPSEEK_API_KEY" in cred.read_text(encoding="utf-8")
+                    except OSError:
+                        anahtar = False
+                if anahtar:
+                    print(f"✓ DEEPSEEK_API_KEY: {cred}")
+            if not anahtar:
+                print(f"⚠ {env} ve credentials.yaml içinde DEEPSEEK_API_KEY yok — "
+                      "ajan çalışırken model çağrısı başarısız olur; kurulum yine de yapılabilir")
                 uyari += 1
             else:
                 print(f"✓ DEEPSEEK_API_KEY: {env}")
