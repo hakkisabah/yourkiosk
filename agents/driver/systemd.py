@@ -16,6 +16,8 @@ def servis_metni(instance: str, rol: str, exec_start: str, state_dir: Path,
         f"Description=agents {instance} {rol}",
         "After=network-online.target",
         f"OnFailure=agents-notify@{instance}.service",
+        # StartLimit* [Unit] bölümünde geçerlidir; [Service] altında systemd yok sayar.
+        "StartLimitIntervalSec=0",
         "",
         "[Service]",
         "Type=simple",
@@ -23,7 +25,6 @@ def servis_metni(instance: str, rol: str, exec_start: str, state_dir: Path,
         f"ExecStart={exec_start}",
         "Restart=on-failure",
         f"RestartSec={restart_sec}",
-        "StartLimitIntervalSec=0",
         "KillMode=control-group",
         "NoNewPrivileges=true",
     ]
@@ -42,3 +43,8 @@ def notify_metni() -> str:
 
 def birim_yolu(instance: str, rol: str, systemd_dir: Path) -> Path:
     return Path(systemd_dir) / birim_adi(instance, rol)
+
+
+def wants_yolu(birim: str, systemd_dir: Path) -> Path:
+    """``systemctl enable``ın oluşturduğu bağ; silinmezse birim yeniden doğar."""
+    return Path(systemd_dir) / "default.target.wants" / birim
