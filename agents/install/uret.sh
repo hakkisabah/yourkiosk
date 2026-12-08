@@ -7,7 +7,7 @@ INSTANCE="${1:-}"; MAKINE="${2:-}"; ROL="${3:-}"; REPO="${4:-hakkisabah/agents-t
 case "$ROL" in developer) TOKEN="gelistirici.token";; reviewer) TOKEN="inceleme.token";; decision) TOKEN="karar.token";; *) echo "geçersiz rol: $ROL" >&2; exit 2;; esac
 KOK="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 [ -n "$TOKEN_AD" ] || TOKEN_AD="$TOKEN"
-if [ -n "$TOKEN_DIR" ]; then TOKEN_PATH="$TOKEN_DIR/$TOKEN_AD"; else TOKEN_PATH='$HOME/.config/'"$INSTANCE"'/'"$TOKEN_AD"; fi
+if [ -n "$TOKEN_DIR" ]; then TOKEN_PATH="$TOKEN_DIR/$TOKEN_AD"; else TOKEN_PATH='${XDG_CONFIG_HOME:-$HOME/.config}/'"$INSTANCE"'/'"$TOKEN_AD"; fi
 [ -n "$CIKTI" ] || CIKTI="$KOK/agents/install/agents-kur-$MAKINE.sh"
 cat > "$CIKTI" <<'BETIK'
 #!/usr/bin/env bash
@@ -15,14 +15,15 @@ cat > "$CIKTI" <<'BETIK'
 set -euo pipefail
 REPO="${AGENTS_REPO:-$(pwd)}"
 [ -x "$REPO/agents/bin/agents" ] || { echo "✗ repo bulunamadı: $REPO (AGENTS_REPO ile ver)" >&2; exit 2; }
-CFG="$HOME/.config/agents/@INSTANCE@.toml"
+CFG="${XDG_CONFIG_HOME:-$HOME/.config}/agents/@INSTANCE@.toml"
 TOKEN="@TOKEN_PATH@"
-OVERLAY="$HOME/.dsh/agents-overlay-lite.yml"
-mkdir -p "$(dirname "$CFG")" "$HOME/.dsh"
+DSH_EV="${DSH_HOME:-$HOME/.dsh}"
+OVERLAY="$DSH_EV/agents-overlay-lite.yml"
+mkdir -p "$(dirname "$CFG")" "$DSH_EV"
 chmod 700 "$(dirname "$TOKEN")" 2>/dev/null || true
 if [ ! -f "$TOKEN" ]; then
   echo "✗ token yok: $TOKEN" >&2
-  echo "  Bu dosyayı 0600 ile koyun (aceri5'ten kopyalayın)." >&2
+  echo "  Bu dosyayı 0600 izniyle koyun (Token: GitHub > Settings > Developer settings)." >&2
   exit 3
 fi
 chmod 600 "$TOKEN"
@@ -36,13 +37,13 @@ fi
   echo "gorev_etiketi = \"agents/gorev\""
   if [ "@ROL@" != "decision" ]; then
     echo "dsh_profile = \"headless\""
-    echo "dsh_checkout = \"$HOME/deepseek-harness\""
-    echo "dsh_home = \"$HOME/.dsh\""
-    echo "dsh_patch = \"$HOME/.dsh/agents-overlay-lite.yml\""
+    echo "dsh_checkout = \"${DSH_CHECKOUT:-$HOME/deepseek-harness}\""
+    echo "dsh_home = \"$DSH_EV\""
+    echo "dsh_patch = \"$OVERLAY\""
   fi
-  echo "state_dir = \"$HOME/.local/state/agents/@INSTANCE@\""
-  echo "workdir = \"$HOME/.local/state/agents/@INSTANCE@/work\""
-  echo "skills_root = \"$HOME/.local/share/agents/@INSTANCE@/skills\""
+  echo "state_dir = \"${XDG_STATE_HOME:-$HOME/.local/state}/agents/@INSTANCE@\""
+  echo "workdir = \"${XDG_STATE_HOME:-$HOME/.local/state}/agents/@INSTANCE@/work\""
+  echo "skills_root = \"${XDG_DATA_HOME:-$HOME/.local/share}/agents/@INSTANCE@/skills\""
   echo ""
   echo "[[agents]]"
   echo "name = \"@MAKINE@\""
@@ -53,9 +54,7 @@ fi
 chmod 600 "$CFG"
 cd "$REPO"
 ./agents/bin/agents --config "$CFG" doctor
-./agents/bin/agents --config "$CFG" install
-systemctl --user daemon-reload
-systemctl --user enable --now "agents@@INSTANCE@-@ROL@.service"
+./agents/bin/agents --config "$CFG" install --enable
 systemctl --user list-units 'agents@*' --no-pager
 echo "✓ @MAKINE@ / @ROL@ kuruldu: $CFG"
 BETIK
